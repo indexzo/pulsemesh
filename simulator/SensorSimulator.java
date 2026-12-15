@@ -1,5 +1,6 @@
 package simulator;
 
+import gateway.PacketCodec;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -13,18 +14,19 @@ public class SensorSimulator {
     private static final int PORT = 9090;
 
     public static void main(String[] args) {
-        String[] nodes = {"NODE-TEMP-01", "NODE-AQI-02", "NODE-ROUTER-03"};
+        String fleetPrefix = (args.length > 0) ? args[0] : "FLEET-A";
+        String[] nodes = {fleetPrefix + "-TEMP-01", fleetPrefix + "-AQI-02", fleetPrefix + "-ROUTER-03"};
         String[] metrics = {"TEMP", "AQI", "CPU_LOAD"};
         Random random = new Random();
 
-        System.out.println("[PulseMesh Simulator] Connecting to gateway at " + HOST + ":" + PORT + "...");
+        System.out.println("[" + fleetPrefix + "] Connecting to PulseMesh Gateway at " + HOST + ":" + PORT + "...");
 
         try (
             Socket socket = new Socket(HOST, PORT);
             PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
             BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))
         ) {
-            System.out.println("[CONNECTED] Streaming virtual telemetry (Press Ctrl+C to stop)\n");
+            System.out.println("[CONNECTED] Streaming signed telemetry (Press Ctrl+C to stop)\n");
 
             int sequence = 1;
             while (true) {
@@ -34,8 +36,13 @@ public class SensorSimulator {
                 String value = generateReading(metric, random);
                 long timestamp = Instant.now().getEpochSecond();
 
-                // Packet format: NODE_ID|TIMESTAMP|METRIC|VALUE
-                String packet = String.format("%s|%d|%s|%s", nodeId, timestamp, metric, value);
+                String packet = PacketCodec.encode(nodeId, timestamp, metric, value);
+
+                // Simulate network noise on every 4th packet to test checksum rejection
+                boolean simulatedNoise = (sequence % 4 == 0);
+                if (simulatedNoise) {
+                    packet = corruptPacket(packet);
+                }
 
                 long startNano = System.nanoTime();
                 out.println(packet);
@@ -47,8 +54,9 @@ public class SensorSimulator {
                     break;
                 }
 
-                System.out.printf("[TX #%d] %-42s | Reply: %-8s | RTT: %.2f ms%n",
-                        sequence, packet, reply, rttMs);
+                String tag = simulatedNoise ? "NOISE" : "CLEAN";
+                System.out.printf("[TX #%d | %-5s] %-48s | %-21s | RTT: %.2f ms%n",
+                        sequence, tag, packet, reply, rttMs);
 
                 sequence++;
                 Thread.sleep(2000);
@@ -68,5 +76,12 @@ public class SensorSimulator {
             case "CPU_LOAD" -> String.format("%.1f%%", 15.0 + random.nextDouble() * 60.0);
             default -> "0";
         };
+    }
+
+    private static String corruptPacket(String packet) {
+        char[] chars = packet.toCharArray();
+        int targetIdx = Math.min(15, chars.length - 6);
+        chars[targetIdx] = (chars[targetIdx] == '9') ? '0' : '9';
+        return new String(chars);
     }
 }
