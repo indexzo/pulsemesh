@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseMesh // IoT & Network Telemetry Engine</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span class="pulse-dot" id="statusDot"></span>
+        <div>
+          <h1>PulseMesh <span class="tag">v1.0</span></h1>
+          <p class="subtitle">Virtual IoT &amp; Network Telemetry Protocol Monitor</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <span class="mode-badge" id="modeBadge">CONNECTING...</span>
+        <button class="btn-chaos" id="chaosBtn" type="button">Chaos Mode: OFF</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="card">
+        <span class="kpi-label">Valid Packets (ACK)</span>
+        <strong class="kpi-value ok" id="validCount">0</strong>
+      </div>
+      <div class="card">
+        <span class="kpi-label">Dropped Packets (NACK)</span>
+        <strong class="kpi-value err" id="droppedCount">0</strong>
+      </div>
+      <div class="card">
+        <span class="kpi-label">Checksum Integrity</span>
+        <strong class="kpi-value accent" id="integrityRate">100.0%</strong>
+      </div>
+      <div class="card">
+        <span class="kpi-label">Gateway Uptime</span>
+        <strong class="kpi-value" id="uptimeVal">0s</strong>
+      </div>
+    </section>
+
+    <section class="mid-grid">
+      <div class="card">
+        <div class="card-header">
+          <h2>Packet Integrity &amp; Latency Stream</h2>
+          <span class="hint">Live rolling window (20 samples)</span>
+        </div>
+        <canvas id="telemetryChart" width="640" height="210"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Active Virtual IoT Nodes</h2>
+          <span class="hint">Latest verified readings</span>
+        </div>
+        <div class="node-list" id="nodeList">
+          <p class="empty-msg">Waiting for virtual nodes on TCP :9090...</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card table-card">
+      <div class="card-header">
+        <h2>Live Packet Inspector</h2>
+        <span class="hint">Format: NODE_ID | TIMESTAMP | METRIC | VALUE | CHECKSUM</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Node ID</th>
+              <th>Metric</th>
+              <th>Value</th>
+              <th>Status</th>
+              <th>Wire Frame</th>
+            </tr>
+          </thead>
+          <tbody id="packetTableBody">
+            <tr>
+              <td colspan="6" class="empty-msg">No packets received yet.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
